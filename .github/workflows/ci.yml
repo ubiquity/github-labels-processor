@@ -9,10 +9,19 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
 jobs:
   changes:
     name: Conventional Commits
     runs-on: ubuntu-latest
+    timeout-minutes: 3
     outputs:
       spelling: ${{ steps.paths.outputs.spelling }}
       files: ${{ steps.paths.outputs.files }}
@@ -35,6 +44,7 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.spelling != 'none' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 8
     env:
       CI_YARN_VERSION: 3.8.7
     steps:
@@ -45,6 +55,11 @@ jobs:
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
+      - name: Cache Yarn package archives
+        uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        with:
+          path: .yarn/cache
+          key: yarn-${{ runner.os }}-${{ runner.arch }}-${{ env.CI_YARN_VERSION }}-${{ hashFiles('yarn.lock', 'package.json', '.yarnrc.yml', '.nvmrc') }}
       - name: Install dependencies
         # Yarn refreshes the old TypeScript compatibility patch in the checkout.
         run: corepack "yarn@$CI_YARN_VERSION" install --no-immutable
@@ -54,7 +69,7 @@ jobs:
           SPELL_FILES: ${{ needs.changes.outputs.files }}
         run: |
           if [[ "$SPELLING" == changed && -n "$SPELL_FILES" ]]; then
-            jq -er '.[]' <<< "$SPELL_FILES" | corepack "yarn@$CI_YARN_VERSION" cspell lint --file-list stdin
+            jq -er '.[]' <<< "$SPELL_FILES" | corepack "yarn@$CI_YARN_VERSION" cspell lint --file-list stdin --no-must-find-files
           else
             corepack "yarn@$CI_YARN_VERSION" run format:cspell
           fi
