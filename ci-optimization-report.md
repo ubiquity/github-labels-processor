@@ -6,7 +6,7 @@
 - [x] Add pull request coverage and gate work by changed files.
 - [x] Reduce runner setup and dependency downloads.
 - [x] Validate the workflows and local commands.
-- [ ] Document the estimated savings and owner actions.
+- [x] Document the estimated savings and owner actions.
 
 ## Original workflows
 
@@ -45,3 +45,11 @@ The spelling job uses Yarn 3.8.7 and the versions in `yarn.lock`. It still insta
 - The local commit validator matched the original action on 92 push messages, including development history and invalid examples. It also passed empty push payloads and distinguished valid and invalid Git pull request heads.
 - On Node 20.10.0, Yarn 3.8.7 completed `install --no-immutable` locally. `yarn run format:cspell` passed on all 27 files, and both single-file spelling examples passed. An intentional typo in a temporary source file failed both spelling modes. A missing changed-file output or a package manifest with its own CSpell settings fell back to the full command.
 - GitHub Actions execution has yet to be observed for the updated workflow. GitHub's pull request event also has platform exceptions for explicit CI skip directives and merge conflicts. [GitHub Actions events](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request) · [Skipping workflow runs](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/skip-workflow-runs)
+
+## Estimated savings and owner actions
+
+The local dependency install took about 15 seconds cold and 7 seconds with package archives available. The full spelling command took about 3 seconds. With checkout, runner setup, and cache transfer, the new runner time is estimated at 8–15 seconds for `Conventional Commits` and 15–35 seconds for `Check for spelling errors` with a warm cache.
+
+**Typical pull request savings are estimated at 0.8 runner-minutes.** The midpoint of the original 50–115 seconds for a comparable feature push is about 83 seconds. The midpoint of the updated 23–50 seconds for one source or docs pull request run is about 37 seconds. At **10 such pull requests per month**, that comes to **about 8 runner-minutes per month**. These are elapsed runner-time estimates before billing rounding. They exclude additional savings from ignored changes or superseded runs. Public pull request history shows zero openings in the preceding 12 months, so the monthly figure describes a future workload scenario. [Public pull request history](https://api.github.com/repos/ubiquity/github-labels-processor/pulls?state=all&per_page=30)
+
+The check names are `Conventional Commits` and `Check for spelling errors`. If a repository rule selects the former `Conventional Commits` or `Spell Check` workflow by name or file, update it to select `CI` at `.github/workflows/ci.yml`.
