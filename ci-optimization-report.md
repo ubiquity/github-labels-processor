@@ -3,7 +3,7 @@
 ## Checklist
 
 - [x] Inventory the original workflows and check public run history.
-- [ ] Add pull request coverage and gate work by changed files.
+- [x] Add pull request coverage and gate work by changed files.
 - [ ] Reduce runner setup and dependency downloads.
 - [ ] Validate the workflows and local commands.
 - [ ] Document the estimated savings and owner actions.
@@ -18,3 +18,9 @@ The inventory is from `3b02b85` on `development`. The repository has no `AGENTS.
 | `cspell.yml` (`Spell Check`) | Push to any branch or tag | `spellcheck` (`Check for spelling errors`), `ubuntu-latest` | Installs CSpell with `yarn add cspell`, then runs `yarn format:cspell` (`cspell **/*`) using the repository's dictionaries and ignore configuration. | 25–60 seconds |
 
 The original workflow pair uses an estimated 50–115 runner-seconds per eligible push. The repository has no CI test matrix, scheduled workflow, or deployment job.
+
+## Pull request coverage
+
+The `CI` workflow now runs on pull requests, pushes to `development`, and tag pushes. Drafts use the same trigger. The `changes` job reports as `Conventional Commits` and checks the latest commit on every run with a commit to validate. On pull requests it reads the actual head commit from Git. On pushes it uses the last commit in the event payload, as the original action did. The same job computes the spelling scope, so both checks need at most two runners and a skipped spell check still has a workflow result.
+
+Spelling uses the pull request's merge base with its target branch and compares the push's before and after snapshots on `development`. For edits to existing or new Markdown in the repository guidance and TypeScript under `src/`, pull requests pass those files to CSpell. Empty diffs and changes confined to the ignored `yarn-error.log` skip the spelling job. Other paths, including workflows, CI scripts, dependency inputs, toolchain versions, and shared configuration, use the full repository spell command. Relevant pushes and cases where the range or file selection is uncertain also use the full command.
